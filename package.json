@@ -1,0 +1,31 @@
+{
+  "name": "pos-app",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Modern, offline-first Point of Sale (POS) order management system with advanced pagination and search",
+  "keywords": ["pos", "point-of-sale", "order-management", "offline-first", "preact", "typescript", "indexeddb"],
+  "author": "Shiv Tiwari",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "type-check": "tsc --noEmit",
+    "size": "npm run build && node scripts/check-bundle-size.mjs",
+    "analyze:size": "npm run size",
+    "clean": "rm -rf dist node_modules/.vite",
+    "start": "npm run preview"
+  },
+  "dependencies": {
+    "@preact/signals": "^2.3.1",
+    "dexie": "^4.2.0",
+    "preact": "^10.27.2",
+    "preact-router": "^4.1.2"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.2",
+    "@types/node": "^24.5.2",
+    "typescript": "~5.8.3",
+    "vite": "^7.1.7"
+  }
+}

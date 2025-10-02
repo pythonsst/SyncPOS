@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Products - POS App</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            min-height: 100vh;
+        }
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.08);
+            margin-bottom: 20px;
+        }
+        h1, h2 {
+            color: #1f2937;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #0ea5e9, #0284c7);
+            color: white;
+            padding: 16px;
+            border-radius: 12px;
+            text-align: center;
+        }
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16px;
+        }
+        th, td {
+            padding: 8px 12px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        th {
+            background: #f9fafb;
+            font-weight: 600;
+            color: #374151;
+        }
+        .category-breads { background: #fef3c7; }
+        .category-cakes { background: #fce7f3; }
+        .category-donuts { background: #ddd6fe; }
+        .category-pastries { background: #fed7d7; }
+        .category-sandwich { background: #d1fae5; }
+        button {
+            background: linear-gradient(135deg, #0ea5e9, #0284c7);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 8px;
+            font-weight: 600;
+        }
+        button:hover {
+            transform: translateY(-1px);
+        }
+        .back-btn {
+            background: linear-gradient(135deg, #6b7280, #4b5563);
+        }
+        #loading {
+            text-align: center;
+            padding: 40px;
+            color: #6b7280;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>🔍 Product Database Debug</h1>
+        <button onclick="loadProducts()">🔄 Load Products</button>
+        <button class="back-btn" onclick="goBack()">← Back to App</button>
+        
+        <div id="loading" style="display: none;">
+            <div>🔄 Loading products from database...</div>
+        </div>
+        
+        <div id="results" style="display: none;">
+            <h2>📊 Category Distribution</h2>
+            <div class="stats" id="stats"></div>
+            
+            <h2>📋 Sample Products (First 10 per category)</h2>
+            <div id="samples"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        async function loadProducts() {
+            const loadingDiv = document.getElementById('loading');
+            const resultsDiv = document.getElementById('results');
+            
+            loadingDiv.style.display = 'block';
+            resultsDiv.style.display = 'none';
+            
+            try {
+                // Open IndexedDB
+                const dbRequest = indexedDB.open('posdb');
+                
+                dbRequest.onsuccess = (event) => {
+                    const db = event.target.result;
+                    const transaction = db.transaction(['products'], 'readonly');
+                    const store = transaction.objectStore('products');
+                    const getAllRequest = store.getAll();
+                    
+                    getAllRequest.onsuccess = () => {
+                        const products = getAllRequest.result;
+                        displayResults(products);
+                        loadingDiv.style.display = 'none';
+                        resultsDiv.style.display = 'block';
+                    };
+                    
+                    getAllRequest.onerror = () => {
+                        console.error('Failed to load products');
+                        loadingDiv.innerHTML = '❌ Failed to load products from database';
+                    };
+                };
+                
+                dbRequest.onerror = () => {
+                    console.error('Failed to open database');
+                    loadingDiv.innerHTML = '❌ Failed to open database';
+                };
+                
+            } catch (error) {
+                console.error('Error:', error);
+                loadingDiv.innerHTML = `❌ Error: ${error.message}`;
+            }
+        }
+        
+        function displayResults(products) {
+            // Count by category
+            const categories = {};
+            const samples = {};
+            
+            products.forEach(product => {
+                const category = product.category || 'Unknown';
+                categories[category] = (categories[category] || 0) + 1;
+                
+                if (!samples[category]) {
+                    samples[category] = [];
+                }
+                if (samples[category].length < 10) {
+                    samples[category].push(product);
+                }
+            });
+            
+            // Display stats
+            const statsDiv = document.getElementById('stats');
+            statsDiv.innerHTML = '';
+            
+            Object.entries(categories).forEach(([category, count]) => {
+                const statCard = document.createElement('div');
+                statCard.className = 'stat-card';
+                statCard.innerHTML = `
+                    <div class="stat-number">${count}</div>
+                    <div class="stat-label">${category}</div>
+                `;
+                statsDiv.appendChild(statCard);
+            });
+            
+            // Display samples
+            const samplesDiv = document.getElementById('samples');
+            samplesDiv.innerHTML = '';
+            
+            Object.entries(samples).forEach(([category, products]) => {
+                const categoryDiv = document.createElement('div');
+                categoryDiv.innerHTML = `
+                    <h3>${category} (${categories[category]} total)</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Price</th>
+                                <th>Category Field</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${products.map(p => `
+                                <tr class="category-${category.toLowerCase()}">
+                                    <td>${p.id}</td>
+                                    <td>${p.name}</td>
+                                    <td>₹${p.price}</td>
+                                    <td>${p.category || 'undefined'}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+                samplesDiv.appendChild(categoryDiv);
+            });
+        }
+        
+        function goBack() {
+            window.location.href = '/';
+        }
+        
+        // Make functions global
+        window.loadProducts = loadProducts;
+        window.goBack = goBack;
+    </script>
+</body>
+</html>
